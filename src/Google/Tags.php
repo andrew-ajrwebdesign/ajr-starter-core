@@ -198,17 +198,21 @@ class Tags {
 	 * thank-you message instead of the full order.
 	 */
 	protected function hide_order_secrets(): void {
-		if ( self::is_order_page( 'order-received' ) ) {
-			$secrets = [ 'key', 'payment_intent_client_secret', 'setup_intent_client_secret' ];
-		} elseif ( function_exists( 'is_cart' ) && is_cart() ) {
-			$secrets = [ 'order' ];   // the "cancel order" link back from a payment provider
-		} else {
+		if ( ! function_exists( 'is_wc_endpoint_url' ) ) {
 			return;
+		}
+
+		// By name, not by page: a payment provider can send the buyer back to more than one page.
+		$secrets = [ 'payment_intent_client_secret', 'setup_intent_client_secret', 'client_secret' ];
+		if ( self::is_order_page( 'order-received' ) ) {
+			$secrets[] = 'key';
 		}
 		?>
 		<script>(function(w){
-		var u=new URL(w.location.href),found=false;
-		<?php echo wp_json_encode( $secrets ); ?>.forEach(function(p){
+		var u=new URL(w.location.href),found=false,names=<?php echo wp_json_encode( $secrets ); ?>;
+		/* a "cancel order" link carries the order key as `order` */
+		if(u.searchParams.has('cancel_order')){names.push('order');}
+		names.forEach(function(p){
 		if(u.searchParams.has(p)){u.searchParams.delete(p);found=true;}});
 		if(!found){return;}
 		w.history.replaceState(w.history.state,'',u.href);

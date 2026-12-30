@@ -77,6 +77,9 @@ class CommentsTest extends TestCase {
 			'a count'                      => [ [ 'type' => 'comment', 'count' => true ], 0 ],
 			'comments on a post'           => [ [ 'post_id' => 1 ], [] ],
 			'another plugin\'s records'    => [ [ 'type' => 'order_note' ], null ],
+			'the plural spelling'          => [ [ 'type' => 'comments' ], [] ],
+			'comments among other types'   => [ [ 'type' => [ 'comment', 'webmention' ] ], [] ],
+			'only another plugin\'s type'  => [ [ 'type__in' => [ 'order_note' ] ], null ],
 			'records on a private type'    => [ [ 'post_id' => 2, 'type' => '' ], null ],
 		];
 	}

@@ -80,7 +80,7 @@ class Agent_Access {
 	}
 
 	/**
-	 * Is the feature usable on this install?
+	 * Can the current user create an application password on this install?
 	 *
 	 * @return bool
 	 */
@@ -95,7 +95,9 @@ class Agent_Access {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function existing(): array {
-		if ( ! self::available() ) {
+		// Not available(): a password made earlier works again as soon as the policy or HTTPS is
+		// back, so it must still be listed, and revocable, while creating is refused.
+		if ( ! class_exists( \WP_Application_Passwords::class ) ) {
 			return [];
 		}
 
@@ -175,7 +177,7 @@ class Agent_Access {
 
 		$uuid = isset( $_POST['uuid'] ) && is_string( $_POST['uuid'] ) ? sanitize_text_field( wp_unslash( $_POST['uuid'] ) ) : '';
 
-		if ( '' === $uuid || ! self::available() ) {
+		if ( '' === $uuid || ! class_exists( \WP_Application_Passwords::class ) ) {
 			$this->redirect_with( 'error' );
 		}
 

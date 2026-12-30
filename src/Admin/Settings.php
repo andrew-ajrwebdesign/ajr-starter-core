@@ -435,13 +435,6 @@ class Settings {
 			<div class="notice notice-warning inline"><p><?php esc_html_e( 'The new password can no longer be shown. If you did not copy it, revoke it below and create another.', 'ajr-starter-core' ); ?></p></div>
 		<?php endif; ?>
 
-		<?php if ( ! Agent_Access::available() ) : ?>
-			<div class="notice notice-warning inline" style="margin:8px 0;padding:8px 12px">
-				<p><?php esc_html_e( 'Application passwords are unavailable on this site. WordPress disables them without HTTPS — that is a correct refusal, not a fault to work around.', 'ajr-starter-core' ); ?></p>
-			</div>
-			<?php return; ?>
-		<?php endif; ?>
-
 		<?php if ( $existing ) : ?>
 			<table class="widefat striped" style="max-width:46em;margin-bottom:12px">
 				<thead>
@@ -478,6 +471,13 @@ class Settings {
 				<?php endforeach; ?>
 				</tbody>
 			</table>
+		<?php endif; ?>
+
+		<?php if ( ! Agent_Access::available() ) : ?>
+			<div class="notice notice-warning inline" style="margin:8px 0;padding:8px 12px">
+				<p><?php esc_html_e( 'New application passwords cannot be created here. WordPress needs HTTPS for them, or a security setting has switched them off for your account.', 'ajr-starter-core' ); ?></p>
+			</div>
+			<?php return; ?>
 		<?php endif; ?>
 
 		<?php

@@ -149,8 +149,9 @@ class Comments {
 	 * @return array|int|null
 	 */
 	public function no_public_comments( $data, $query ) {
-		$public = [ '', 'all', 'comment', 'review', 'pings', 'pingback', 'trackback' ];
-		if ( array_diff( (array) ( $query->query_vars['type'] ?? '' ), $public ) ) {
+		$public = [ 'all', 'comment', 'comments', 'review', 'pings', 'pingback', 'trackback' ];
+		$asked  = array_filter( array_merge( (array) ( $query->query_vars['type'] ?? [] ), (array) ( $query->query_vars['type__in'] ?? [] ) ) );
+		if ( $asked && ! array_intersect( $asked, $public ) ) {
 			return $data;
 		}
 
