@@ -10,7 +10,7 @@
 	],
 	"flows": "tests/security-audit/walk.json",
 	"urls": ["/", "/hello-world/", "/sample-page/", "/projects/", "/projects/one/", "/?s=test"],
-	"companions": ["elementor", "polylang", "contact-form-7", "fluentform", "autodescription", "seo-by-rank-math", "wordpress-seo", "woocommerce"],
+	"companions": ["woocommerce", "elementor", "polylang", "contact-form-7", "fluentform", "autodescription", "seo-by-rank-math", "wordpress-seo"],
 	"boot": {
 		"php": ["8.1", "8.2", "8.3", "8.4", "8.5"],
 		"wp": ["6.7.0", "6.8.0", "6.9.0", "7.0.0", "7.1.5", "7.2.0"]
