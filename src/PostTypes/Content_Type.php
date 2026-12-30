@@ -67,6 +67,14 @@ class Content_Type {
 		add_action( 'update_option_' . Config::option_name(), [ $this, 'flag_flush' ], 10, 2 );
 
 		/*
+		 * ⛔ The FIRST save is an add, not an update. update_option() on a row that does not
+		 * exist yet calls add_option(), which never fires `update_option_*`. Until 1.0.0 that
+		 * save was not watched, so a new site that switched the post type on with its own slug
+		 * got a 404 on every one of its URLs.
+		 */
+		add_action( 'add_option_' . Config::option_name(), [ $this, 'flag_first_save' ], 10, 2 );
+
+		/*
 		 * Consume the flag AFTER the post type is registered with its current slug.
 		 *
 		 * Flushing at the moment of saving cannot work: by then `init` has already run and
@@ -110,6 +118,23 @@ class Content_Type {
 	}
 
 	/**
+	 * Flag a flush for the very first save, compared against the declared defaults.
+	 *
+	 * @param string $option       Option name; unused, the hook is already specific to it.
+	 * @param mixed  $new_settings The settings array as first stored.
+	 */
+	public function flag_first_save( string $option, mixed $new_settings ): void {
+		unset( $option );
+
+		$defaults = [];
+		foreach ( Config::schema() as $key => $field ) {
+			$defaults[ $key ] = $field['default'] ?? '';
+		}
+
+		$this->flag_flush( $defaults, $new_settings );
+	}
+
+	/**
 	 * Flush the rewrite rules once, if a change flagged it.
 	 */
 	public function flush_if_flagged(): void {
@@ -134,6 +159,18 @@ class Content_Type {
 	 */
 	public static function key(): string {
 		return 'ajr_content';
+	}
+
+	/**
+	 * Register the post type only when the setting is on. What activation calls.
+	 *
+	 * Registering it regardless wrote its rules on every install, including the ones that
+	 * never switch it on.
+	 */
+	public function register_if_enabled(): void {
+		if ( Config::get( 'cpt.enabled' ) ) {
+			$this->register_post_type();
+		}
 	}
 
 	/**

@@ -18,6 +18,7 @@
 /phpcs.xml     export-ignore
 /phpunit.xml   export-ignore
 /.wp-env.json  export-ignore
+/CHANGELOG.md  export-ignore
 
 # 2026-09-19: composer.json only feeds Composer tooling; the plugin loads through its own PSR-4 fallback autoloader.
 /composer.json export-ignore

@@ -168,13 +168,20 @@ class Agent_Access {
 
 		check_admin_referer( self::NONCE_REVOKE );
 
-		$uuid = isset( $_GET['uuid'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['uuid'] ) ) : '';
-
-		if ( '' !== $uuid && self::available() ) {
-			\WP_Application_Passwords::delete_application_password( get_current_user_id(), $uuid );
+		// POST only, for the reason handle_create() gives: a link that changes something can be replayed.
+		if ( 'POST' !== strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) ) {
+			wp_die( esc_html__( 'Revoking a credential requires a form submission.', 'ajr-starter-core' ), 405 );
 		}
 
-		$this->redirect_with( 'revoked' );
+		$uuid = isset( $_POST['uuid'] ) && is_string( $_POST['uuid'] ) ? sanitize_text_field( wp_unslash( $_POST['uuid'] ) ) : '';
+
+		if ( '' === $uuid || ! self::available() ) {
+			$this->redirect_with( 'error' );
+		}
+
+		$revoked = \WP_Application_Passwords::delete_application_password( get_current_user_id(), $uuid );
+
+		$this->redirect_with( true === $revoked ? 'revoked' : 'error' );
 	}
 
 	/**

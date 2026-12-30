@@ -65,6 +65,7 @@ class Comments {
 		add_action( 'wp_dashboard_setup', [ $this, 'remove_dashboard_widget' ] );
 
 		// Feeds and REST: the two routes that keep answering after the UI is gone.
+		add_action( 'template_redirect', [ $this, 'close_comment_feeds' ], 5 );
 		add_filter( 'feed_links_show_comments_feed', '__return_false' );
 		add_filter( 'rest_endpoints', [ $this, 'remove_rest_endpoints' ] );
 
@@ -126,12 +127,40 @@ class Comments {
 	}
 
 	/**
-	 * Unregister the REST comment routes.
+	 * Answer every comment feed with a 404.
+	 *
+	 * Removing the feed's link from <head> does not close the feed: /comments/feed/ and each
+	 * post's own /feed/ read the comments straight from the database, so until 1.0.0 old
+	 * comments stayed public there after the setting said they were off. The site's main post
+	 * feed is not a comment feed and is untouched.
+	 */
+	public function close_comment_feeds(): void {
+		if ( ! is_comment_feed() ) {
+			return;
+		}
+
+		wp_die(
+			esc_html__( 'Comments are switched off on this site.', 'ajr-starter-core' ),
+			'',
+			[ 'response' => 404 ]
+		);
+	}
+
+	/**
+	 * Unregister the REST comment routes for everyone who cannot edit posts.
+	 *
+	 * ⛔ Not for editors. The block editor stores its Notes (WordPress 6.9+) as comments and
+	 * reads them through /wp/v2/comments, so removing the route for everybody broke Notes on
+	 * every site with this setting on. WordPress's own permission checks still apply.
 	 *
 	 * @param array<string,mixed> $endpoints Registered REST endpoints.
 	 * @return array<string,mixed>
 	 */
 	public function remove_rest_endpoints( array $endpoints ): array {
+		if ( current_user_can( 'edit_posts' ) ) {
+			return $endpoints;
+		}
+
 		foreach ( array_keys( $endpoints ) as $route ) {
 			if ( str_starts_with( (string) $route, '/wp/v2/comments' ) ) {
 				unset( $endpoints[ $route ] );

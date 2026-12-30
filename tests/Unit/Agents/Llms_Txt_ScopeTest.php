@@ -54,7 +54,7 @@ class Llms_Txt_ScopeTest extends TestCase {
 	 * @preserveGlobalState disabled
 	 */
 	public function test_filtered_ids_are_refused(): void {
-		WP_Mock::onFilter( 'ajr_starter_llms_excluded_ids' )->with( [] )->reply( [ 42 ] );
+		WP_Mock::onFilter( 'ajr_starter_core_llms_excluded_ids' )->with( [] )->reply( [ 42 ] );
 		$scope = new Llms_Txt_Scope();
 
 		$this->assertFalse( $scope->filter( true, $this->post( 42, 'page' ) ) );

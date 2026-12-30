@@ -21,14 +21,16 @@
  *     /old-page/             /new-page          302
  *     /category/thing        https://example.com/thing
  *
- * Source must be a path on this site. Target may be a path or an absolute URL. The status
+ * Source must be a path on this site, written from the site's own address: on a WordPress
+ * install in a subdirectory (example.com/blog) write /old-page, not /blog/old-page. Target may be a path or an absolute URL. The status
  * defaults to 301; use 302 only while something is genuinely temporary, because browsers
  * cache a 301 hard and a wrong one is expensive to undo.
  *
  * ⛔ THREE GUARDS, EACH FROM A REAL FAILURE
  *
- *   1. A rule whose source and target resolve to the same place is DISCARDED, not obeyed.
- *      That is an infinite redirect, and the browser reports it as the site being down.
+ *   1. A rule that leads back to its own source is DISCARDED, not obeyed, whether it points
+ *      at itself or gets there through other rules (/a → /b, /b → /a). That is an infinite
+ *      redirect, and the browser reports it as the site being down.
  *   2. Matching ignores the trailing slash and the query string, so /thing, /thing/ and
  *      /thing?utm=x all match one rule. Writing three rules by hand is how a map drifts.
  *   3. Rules are checked BEFORE WordPress resolves the request, so a redirect works even
@@ -137,6 +139,12 @@ class Redirects {
 				continue;
 			}
 
+			// GUARD 1, the long way round — /a → /b with /b → /a loops just as hard.
+			if ( self::leads_back( $source, $target, $rules ) ) {
+				$errors[] = sprintf( 'Line %d makes a loop with the rules above it and was ignored: %s', $i + 1, $line );
+				continue;
+			}
+
 			$rules[ $source ] = [
 				'target' => $target,
 				'status' => $status,
@@ -147,6 +155,46 @@ class Redirects {
 			'rules'  => $rules,
 			'errors' => $errors,
 		];
+	}
+
+	/**
+	 * Would following this target through the rules so far arrive back at the source?
+	 *
+	 * The rules already accepted hold no loop, so the walk always ends.
+	 *
+	 * @param string                                        $source Normalised source of the new rule.
+	 * @param string                                        $target Its target, as typed.
+	 * @param array<string,array{target:string,status:int}> $rules  Rules accepted so far.
+	 */
+	protected static function leads_back( string $source, string $target, array $rules ): bool {
+		$next = self::normalise( $target );
+
+		while ( $next !== $source ) {
+			if ( ! isset( $rules[ $next ] ) ) {
+				return false;
+			}
+			$next = self::normalise( $rules[ $next ]['target'] );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Take the site's own subdirectory off a normalised path; unchanged when there is none.
+	 *
+	 * On an install at example.com/blog the request is /blog/old-page while the rule says
+	 * /old-page. Until 1.0.0 the two were compared as they stood, so no rule ever matched.
+	 *
+	 * @param string $path Normalised path.
+	 */
+	protected static function without_home_path( string $path ): string {
+		$home = strtolower( rtrim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' ) );
+
+		if ( '' === $home || ( $path !== $home && ! str_starts_with( $path, $home . '/' ) ) ) {
+			return $path;
+		}
+
+		return '/' . ltrim( substr( $path, strlen( $home ) ), '/' );
 	}
 
 	/**
@@ -173,6 +221,9 @@ class Redirects {
 				return $path;   // genuinely external — never normalise
 			}
 			$path = (string) wp_parse_url( $path, PHP_URL_PATH );
+			$path = '/' . trim( rawurldecode( $path ), '/' );
+
+			return self::without_home_path( strtolower( $path ) );
 		}
 
 		/*
@@ -240,7 +291,7 @@ class Redirects {
 		 */
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- control characters are stripped on this line; the path is only compared, and the query reaches Location only through wp_safe_redirect().
 		$uri       = isset( $_SERVER['REQUEST_URI'] ) ? (string) preg_replace( '/[\x00-\x1F\x7F]/', '', wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-		$requested = self::normalise( $uri );
+		$requested = self::without_home_path( self::normalise( $uri ) );
 
 		if ( '/' === $requested ) {
 			return;   // never redirect the homepage from this map

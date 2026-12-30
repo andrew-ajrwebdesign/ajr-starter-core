@@ -27,7 +27,7 @@
         <exclude name="Squiz.Commenting.InlineComment.InvalidEndChar"/>
     </rule>
 
-    <!-- Enforce the correct text domain. Rename this alongside the four find-replaces in
+    <!-- Enforce the correct text domain. Rename this alongside the five find-replaces in
          the plugin header when forking for a client. -->
     <rule ref="WordPress.WP.I18n">
         <properties>

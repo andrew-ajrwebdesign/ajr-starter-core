@@ -3,7 +3,7 @@
  * Plugin Name:       AJR Starter Core
  * Plugin URI:        https://github.com/andrew-ajrwebdesign/ajr-starter-core
  * Description:       Core functionality scaffold — settings-driven business details, Google tags, redirects, comments control, responsive image sizes and an optional custom post type. Nothing it does is hardcoded.
- * Version:           0.2.0
+ * Version:           1.0.0
  * Requires at least: 6.7
  * Requires PHP:      8.1
  * Author:            AJR Web Design
@@ -16,7 +16,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * RENAMING THIS FOR A CLIENT BUILD
  *
- * Four find-and-replaces, in this order, then rename the folder and this file:
+ * Five find-and-replaces, in this order, then rename the folder and this file:
  *
  *   AJR Starter Core     → Acme Core            (display name, in this header)
  *   ajr-starter-core     → acme-core            (slug, text domain, folder, filename)
@@ -27,10 +27,10 @@
  * ⛔ The UNDERSCORE form is a separate replacement and it is easy to miss, because a
  * hyphen-based find-and-replace does not touch it. It is not cosmetic: it names the
  * `wp_options` row holding EVERY setting (Core\Config::OPTION), the rewrite-flush flag,
- * and four public filter hooks. Miss it and two client sites both read
+ * and every public filter hook. Miss it and two client sites both read
  * `ajr_starter_core_settings`, which on a multisite or a shared staging database means
  * one client's settings load on another's site. Caught on a client build, after the
- * four-item table above reported itself complete.
+ * find-and-replaces above were reported complete.
  *
  * ⚠️ Verify with BOTH forms before committing a rename:
  *     grep -rn 'ajr-starter\|ajr_starter\|AJR_STARTER\|StarterCore' . --exclude-dir=vendor
@@ -129,10 +129,23 @@ register_activation_hook(
 	__FILE__,
 	static function (): void {
 		if ( class_exists( \AJR\StarterCore\PostTypes\Content_Type::class ) ) {
-			( new \AJR\StarterCore\PostTypes\Content_Type() )->register_post_type();
+			( new \AJR\StarterCore\PostTypes\Content_Type() )->register_if_enabled();
 		}
 		flush_rewrite_rules();
 	}
 );
 
-register_deactivation_hook( __FILE__, 'flush_rewrite_rules' );
+/*
+ * The post type is still registered during this request, so its rules are taken out first:
+ * a plain flush here would write them straight back for a post type that is about to go.
+ */
+register_deactivation_hook(
+	__FILE__,
+	static function (): void {
+		if ( class_exists( \AJR\StarterCore\PostTypes\Content_Type::class )
+			&& post_type_exists( \AJR\StarterCore\PostTypes\Content_Type::key() ) ) {
+			unregister_post_type( \AJR\StarterCore\PostTypes\Content_Type::key() );
+		}
+		flush_rewrite_rules();
+	}
+);

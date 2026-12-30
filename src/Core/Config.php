@@ -416,7 +416,9 @@ class Config {
 	}
 
 	/**
-	 * Persist a full settings array. Called only by Admin\Settings after sanitisation.
+	 * Persist a full settings array, for scripts and migrations.
+	 *
+	 * The settings screen does not come through here: it saves through the Settings API.
 	 *
 	 * @param array<string,mixed> $values Sanitised values keyed as in schema().
 	 */
