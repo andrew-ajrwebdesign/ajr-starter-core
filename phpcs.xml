@@ -27,6 +27,9 @@
         <exclude name="Squiz.Commenting.InlineComment.InvalidEndChar"/>
     </rule>
 
+    <!-- A variable that is read but never set: a typo PHP only reports at run time. -->
+    <rule ref="VariableAnalysis.CodeAnalysis.VariableAnalysis.UndefinedVariable"/>
+
     <!-- Enforce the correct text domain. Rename this alongside the five find-replaces in
          the plugin header when forking for a client. -->
     <rule ref="WordPress.WP.I18n">

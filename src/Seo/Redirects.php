@@ -368,7 +368,7 @@ class Redirects {
 			);
 		}
 
-		wp_safe_redirect( $target, $rule['status'] );
+		wp_safe_redirect( $target, $rule['status'], 'AJR Starter Core (redirect map)' );
 		exit;
 	}
 }

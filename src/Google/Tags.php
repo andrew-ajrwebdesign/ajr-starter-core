@@ -73,6 +73,11 @@ class Tags {
 			return false;
 		}
 
+		// WooCommerce's pay-for-order address carries the order key, and that page takes card details.
+		if ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url( 'order-pay' ) ) {
+			return false;
+		}
+
 		/**
 		 * Filter whether Google tags are emitted for this request.
 		 *
@@ -125,6 +130,8 @@ class Tags {
 			$this->consent_defaults();
 		}
 
+		$this->hide_order_key();
+
 		if ( '' !== $gtm ) {
 			$this->gtm_head( $gtm );
 			return;   // GTM owns the page; loading gtag alongside it double-counts traffic
@@ -153,6 +160,31 @@ class Tags {
 				'wait_for_update': 500
 			});
 		</script>
+		<?php
+	}
+
+	/**
+	 * Take the order key out of the address on WooCommerce's order-received page.
+	 *
+	 * That key opens the order's details without signing in, and every tag reports the page
+	 * address. This runs before any tag loads, so the page view and the purchase are still
+	 * recorded, without the key. The cost: reloading the page shows WooCommerce's short
+	 * thank-you message instead of the full order.
+	 */
+	protected function hide_order_key(): void {
+		if ( ! function_exists( 'is_wc_endpoint_url' ) || ! is_wc_endpoint_url( 'order-received' ) ) {
+			return;
+		}
+		?>
+		<meta name="referrer" content="origin" />
+		<script>(function(w){
+		var u=new URL(w.location.href);
+		if(!u.searchParams.has('key')){return;}
+		u.searchParams.delete('key');
+		w.history.replaceState(w.history.state,'',u.href);
+		w.dataLayer=w.dataLayer||[];
+		(function(){w.dataLayer.push(arguments);})('set',{'page_location':u.href});
+		})(window);</script>
 		<?php
 	}
 

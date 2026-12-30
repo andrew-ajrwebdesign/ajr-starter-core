@@ -103,7 +103,7 @@ class Comments {
 		global $pagenow;
 
 		if ( in_array( $pagenow, [ 'edit-comments.php', 'options-discussion.php' ], true ) ) {
-			wp_safe_redirect( admin_url() );
+			wp_safe_redirect( admin_url(), 302, 'AJR Starter Core (comments off)' );
 			exit;
 		}
 	}

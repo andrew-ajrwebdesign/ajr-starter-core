@@ -1,0 +1,93 @@
+{
+	"plugin": "ajr-starter-core",
+	"actors": {
+		"intended": {
+			"role": "administrator"
+		},
+		"other": {
+			"role": "administrator"
+		},
+		"peer": {
+			"role": "author"
+		},
+		"staff": {
+			"role": "editor"
+		}
+	},
+	"ignoreMeta": [
+		"^session_tokens$",
+		"^_edit_lock$",
+		"^_edit_last$",
+		"^wp_.*capabilities$"
+	],
+	"flows": [
+		{
+			"name": "create a tooling password",
+			"setup": "<?php echo wp_json_encode( [ 'secrets' => (object) [], 'vars' => (object) [] ] );",
+			"steps": [
+				{
+					"name": "press create",
+					"method": "POST",
+					"url": "/wp-admin/admin-post.php",
+					"fields": {
+						"action": "ajr_agent_access_create"
+					},
+					"nonce": "bypass",
+					"allow": [
+						"intended",
+						"other"
+					],
+					"success": "ajr_access=created"
+				}
+			]
+		},
+		{
+			"name": "show the new password once",
+			"setup": "<?php $made = WP_Application_Passwords::create_new_application_password( {{actor.intended.id}}, [ 'name' => 'AJR Tooling (REST API)' ] ); set_transient( 'ajr_agent_access_' . {{actor.intended.id}}, $made[0], MINUTE_IN_SECONDS ); echo wp_json_encode( [ 'secrets' => [ 'password' => $made[0] ], 'vars' => [ 'uuid' => $made[1]['uuid'] ] ] );",
+			"states": {
+				"used": "<?php wp_set_current_user( {{actor.intended.id}} ); \\AJR\\StarterCore\\Admin\\Agent_Access::consume_new_password();",
+				"expired": "<?php update_option( '_transient_timeout_ajr_agent_access_' . {{actor.intended.id}}, time() - 5 );"
+			},
+			"liveIn": [
+				"new"
+			],
+			"steps": [
+				{
+					"name": "open the settings screen",
+					"method": "GET",
+					"url": "/wp-admin/options-general.php?page=ajr-starter-core",
+					"allow": [
+						"intended"
+					],
+					"success": "Copy this now. It will not be shown again."
+				}
+			]
+		},
+		{
+			"name": "revoke a tooling password",
+			"setup": "<?php $made = WP_Application_Passwords::create_new_application_password( {{actor.intended.id}}, [ 'name' => 'AJR Tooling (REST API)' ] ); echo wp_json_encode( [ 'secrets' => [ 'password' => $made[0] ], 'vars' => [ 'uuid' => $made[1]['uuid'] ] ] );",
+			"states": {
+				"revoked": "<?php WP_Application_Passwords::delete_application_password( {{actor.intended.id}}, {{var.uuid}} );"
+			},
+			"liveIn": [
+				"new"
+			],
+			"steps": [
+				{
+					"name": "press revoke",
+					"method": "POST",
+					"url": "/wp-admin/admin-post.php",
+					"fields": {
+						"action": "ajr_agent_access_revoke",
+						"uuid": "{{var.uuid}}"
+					},
+					"nonce": "bypass",
+					"allow": [
+						"intended"
+					],
+					"success": "ajr_access=revoked"
+				}
+			]
+		}
+	]
+}

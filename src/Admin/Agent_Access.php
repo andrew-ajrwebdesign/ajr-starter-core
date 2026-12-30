@@ -220,7 +220,9 @@ class Agent_Access {
 					'ajr_access' => $status,
 				],
 				admin_url( 'options-general.php' )
-			)
+			),
+			302,
+			'AJR Starter Core (tooling access)'
 		);
 		exit;
 	}

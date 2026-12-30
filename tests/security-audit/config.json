@@ -8,6 +8,7 @@
 		["vendor/bin/phpunit"],
 		["node", "bin/check-hardcoded.mjs"]
 	],
+	"flows": "tests/security-audit/walk.json",
 	"urls": ["/", "/hello-world/", "/sample-page/", "/projects/", "/projects/one/", "/?s=test"],
 	"companions": ["elementor", "polylang", "contact-form-7", "fluentform", "autodescription", "seo-by-rank-math", "wordpress-seo", "woocommerce"],
 	"boot": {
