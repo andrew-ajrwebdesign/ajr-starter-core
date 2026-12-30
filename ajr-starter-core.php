@@ -22,7 +22,7 @@
  *   ajr-starter-core     → acme-core            (slug, text domain, folder, filename)
  *   ajr_starter_core     → acme_core            (UNDERSCORE form — see below)
  *   AJR_STARTER_CORE     → ACME_CORE            (constants)
- *   AJR\StarterCore      → AJR\Acme             (namespace — also composer.json autoload)
+ *   StarterCore          → AcmeCore             (namespace — on its own, NOT with the AJR\ in front)
  *
  * ⛔ The UNDERSCORE form is a separate replacement and it is easy to miss, because a
  * hyphen-based find-and-replace does not touch it. It is not cosmetic: it names the
@@ -31,6 +31,10 @@
  * `ajr_starter_core_settings`, which on a multisite or a shared staging database means
  * one client's settings load on another's site. Caught on a client build, after the
  * find-and-replaces above were reported complete.
+ *
+ * ⛔ Search for StarterCore on its own. The autoloader below and composer.json write the
+ * namespace with two backslashes, so a search for AJR\StarterCore misses them and the
+ * renamed plugin loads nothing. `bin/check-rename.mjs` does the rename on a copy and proves it.
  *
  * ⚠️ Verify with BOTH forms before committing a rename:
  *     grep -rn 'ajr-starter\|ajr_starter\|AJR_STARTER\|StarterCore' . --exclude-dir=vendor

@@ -63,3 +63,6 @@ jobs:
       # The scaffold's own rule: every feature reads Config, never a literal.
       - name: Run the hardcoded-value check
         run: node bin/check-hardcoded.mjs
+      # Follows the README's rename steps on a copy and loads the result.
+      - name: Run the rename check
+        run: node bin/check-rename.mjs

@@ -22,7 +22,7 @@ The kit comes in two pieces. The theme owns how the site looks; this plugin owns
 
 | Module | What it does |
 |---|---|
-| `Google\Tags` | GA4, Tag Manager, Ads and Search Console verification from settings. Consent Mode v2 defaults to denied, logged-in users are excluded, and tags can wait for the first interaction. Campaign traffic (gclid, utm_*) always loads tags at once, so a paid click is never held back. On WooCommerce, order keys are kept out of what the tags record. |
+| `Google\Tags` | GA4, Tag Manager, Ads and Search Console verification from settings. Consent Mode v2 defaults to denied, logged-in users are excluded, and tags can wait for the first interaction. Campaign traffic (gclid, utm_*) always loads tags at once, so a paid click is never held back. On WooCommerce, order keys are taken out of the page address and the referrer before the tags see them. |
 | `Schema\Business_Profile` | LocalBusiness/Organization JSON-LD built from the business details. It falls back to Organization while there is no address, so it never claims to be a local business without the address Google requires. |
 | `Seo\Redirects` | A redirect map you edit as plain text, one rule per line. Rules that loop are ignored and listed on the settings screen. Off-site targets are allowed only if they appear in the map, so a visitor can't use it as an open redirect. |
 | `Media\Image_Sizes` | Fills the gaps in core's responsive image sizes so `srcset` can pick a closer match. These sizes live in the plugin because they have to survive a theme change. |
@@ -44,7 +44,7 @@ The kit comes in two pieces. The theme owns how the site looks; this plugin owns
    | `ajr-starter-core` | `acme-core` | slug, text domain, folder, file name |
    | `ajr_starter_core` | `acme_core` | **underscore form**: the option name and filter hooks |
    | `AJR_STARTER_CORE` | `ACME_CORE` | constants |
-   | `AJR\StarterCore` | `AJR\Acme` | namespace (also in `composer.json`) |
+   | `StarterCore` | `AcmeCore` | namespace; search for it on its own, because some files write it with two backslashes |
 
    A hyphen-based find-and-replace misses the underscore form. If you miss it, two sites that share a database (a multisite or a shared staging install) read each other's settings. Check both forms afterwards:
 
@@ -52,7 +52,7 @@ The kit comes in two pieces. The theme owns how the site looks; this plugin owns
    grep -rn 'ajr-starter\|ajr_starter\|AJR_STARTER\|StarterCore' . --exclude-dir=vendor
    ```
 
-3. Delete the modules this site doesn't need: remove the file, its line in `Core\Plugin::modules()`, and its keys in `Core\Config::schema()`.
+3. Delete the modules this site doesn't need: remove the file, its test in `tests/Unit/` if it has one, its line in `Core\Plugin::modules()`, and its keys in `Core\Config::schema()`.
 4. Activate it, then fill in **Settings → Site Settings**.
 
 ## Development
@@ -62,10 +62,11 @@ composer install
 composer phpcs                  # WordPress Coding Standards (phpcs.xml)
 composer test                   # PHPUnit + WP_Mock unit tests
 node bin/check-hardcoded.mjs    # the no-literals gate
+node bin/check-rename.mjs       # does the rename above on a copy and checks it still loads
 node bin/verify-defer-gate.cjs  # browser test of the tag-deferral gate (needs playwright-core)
 ```
 
-CI runs PHPCS, PHPUnit on PHP 8.1 to 8.5, and the hardcoded-value check on every push and pull request. `.wp-env.json` lets `npx @wordpress/env start` run a local WordPress with the plugin mounted.
+CI runs PHPCS, PHPUnit on PHP 8.1 to 8.5, the hardcoded-value check and the rename check on every push and pull request. `.wp-env.json` lets `npx @wordpress/env start` run a local WordPress with the plugin mounted.
 
 Requires WordPress 6.7+ and PHP 8.1+.
 

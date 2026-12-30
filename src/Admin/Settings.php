@@ -431,6 +431,8 @@ class Settings {
 				<p><strong><?php esc_html_e( 'Copy this now. It will not be shown again.', 'ajr-starter-core' ); ?></strong></p>
 				<p><code style="font-size:15px;user-select:all"><?php echo esc_html( $password ); ?></code></p>
 			</div>
+		<?php elseif ( 'created' === $status ) : ?>
+			<div class="notice notice-warning inline"><p><?php esc_html_e( 'The new password can no longer be shown. If you did not copy it, revoke it below and create another.', 'ajr-starter-core' ); ?></p></div>
 		<?php endif; ?>
 
 		<?php if ( ! Agent_Access::available() ) : ?>
@@ -445,6 +447,7 @@ class Settings {
 				<thead>
 					<tr>
 						<th scope="col"><?php esc_html_e( 'Name', 'ajr-starter-core' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Created', 'ajr-starter-core' ); ?></th>
 						<th scope="col"><?php esc_html_e( 'Last used', 'ajr-starter-core' ); ?></th>
 						<th scope="col"></th>
 					</tr>
@@ -453,6 +456,7 @@ class Settings {
 				<?php foreach ( $existing as $item ) : ?>
 					<tr>
 						<td><?php echo esc_html( (string) ( $item['name'] ?? '' ) ); ?></td>
+						<td><?php echo esc_html( ! empty( $item['created'] ) ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $item['created'] ) : '' ); ?></td>
 						<td>
 							<?php
 							echo esc_html(

@@ -86,7 +86,7 @@ class Agent_Access {
 	 */
 	public static function available(): bool {
 		return class_exists( \WP_Application_Passwords::class )
-			&& wp_is_application_passwords_available();
+			&& wp_is_application_passwords_available_for_user( get_current_user_id() );
 	}
 
 	/**

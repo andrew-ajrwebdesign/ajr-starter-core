@@ -111,7 +111,7 @@ class Content_Type {
 
 		foreach ( self::REWRITE_KEYS as $key ) {
 			if ( ( $old[ $key ] ?? null ) !== ( $new_settings[ $key ] ?? null ) ) {
-				update_option( 'ajr_starter_core_flush_rewrite', 1, false );
+				update_option( 'ajr_starter_core_flush_rewrite', 1, true );
 				return;
 			}
 		}
@@ -138,7 +138,8 @@ class Content_Type {
 	 * Flush the rewrite rules once, if a change flagged it.
 	 */
 	public function flush_if_flagged(): void {
-		if ( ! get_option( 'ajr_starter_core_flush_rewrite' ) ) {
+		// Read from the autoloaded set: get_option() on a missing row costs a query on every request.
+		if ( empty( wp_load_alloptions()['ajr_starter_core_flush_rewrite'] ) ) {
 			return;
 		}
 

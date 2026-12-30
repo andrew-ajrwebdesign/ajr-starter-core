@@ -45,6 +45,7 @@ class Tags {
 	 * Register hooks.
 	 */
 	public function register(): void {
+		add_action( 'wp_head', [ $this, 'order_referrer' ], 0 );
 		add_action( 'wp_head', [ $this, 'site_verification' ], 1 );
 		add_action( 'wp_head', [ $this, 'head_tags' ], 2 );
 		add_action( 'wp_body_open', [ $this, 'body_tag' ], 1 );
@@ -73,7 +74,7 @@ class Tags {
 			return false;
 		}
 
-		// WooCommerce's pay-for-order address carries the order key, and that page takes card details.
+		// WooCommerce's pay-for-order address carries the order key and needs it to work.
 		if ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url( 'order-pay' ) ) {
 			return false;
 		}
@@ -130,7 +131,7 @@ class Tags {
 			$this->consent_defaults();
 		}
 
-		$this->hide_order_key();
+		$this->hide_order_secrets();
 
 		if ( '' !== $gtm ) {
 			$this->gtm_head( $gtm );
@@ -164,23 +165,52 @@ class Tags {
 	}
 
 	/**
-	 * Take the order key out of the address on WooCommerce's order-received page.
+	 * Is this the given WooCommerce order page? False without WooCommerce.
 	 *
-	 * That key opens the order's details without signing in, and every tag reports the page
-	 * address. This runs before any tag loads, so the page view and the purchase are still
-	 * recorded, without the key. The cost: reloading the page shows WooCommerce's short
+	 * @param string $endpoint `order-pay` or `order-received`.
+	 */
+	protected static function is_order_page( string $endpoint ): bool {
+		return function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url( $endpoint );
+	}
+
+	/**
+	 * Keep an order page's address out of the next page's referrer.
+	 *
+	 * WooCommerce's order key opens the order's details without signing in. The browser hands
+	 * the full address to the next page on the same site, where the tags would record it as
+	 * the referrer. Printed even when this page itself carries no tags, because the next may.
+	 */
+	public function order_referrer(): void {
+		if ( ! Config::filled( 'google.gtm_id' ) && ! Config::filled( 'google.ga4_id' ) && ! Config::filled( 'google.ads_conversion_id' ) ) {
+			return;
+		}
+
+		if ( self::is_order_page( 'order-pay' ) || self::is_order_page( 'order-received' ) ) {
+			echo '<meta name="referrer" content="strict-origin" />' . "\n";
+		}
+	}
+
+	/**
+	 * Take order keys and payment secrets out of the address before any tag loads.
+	 *
+	 * Tags report the page address. The page view and the purchase are still recorded, without
+	 * the secret. The cost: reloading the order-received page shows WooCommerce's short
 	 * thank-you message instead of the full order.
 	 */
-	protected function hide_order_key(): void {
-		if ( ! function_exists( 'is_wc_endpoint_url' ) || ! is_wc_endpoint_url( 'order-received' ) ) {
+	protected function hide_order_secrets(): void {
+		if ( self::is_order_page( 'order-received' ) ) {
+			$secrets = [ 'key', 'payment_intent_client_secret', 'setup_intent_client_secret' ];
+		} elseif ( function_exists( 'is_cart' ) && is_cart() ) {
+			$secrets = [ 'order' ];   // the "cancel order" link back from a payment provider
+		} else {
 			return;
 		}
 		?>
-		<meta name="referrer" content="origin" />
 		<script>(function(w){
-		var u=new URL(w.location.href);
-		if(!u.searchParams.has('key')){return;}
-		u.searchParams.delete('key');
+		var u=new URL(w.location.href),found=false;
+		<?php echo wp_json_encode( $secrets ); ?>.forEach(function(p){
+		if(u.searchParams.has(p)){u.searchParams.delete(p);found=true;}});
+		if(!found){return;}
 		w.history.replaceState(w.history.state,'',u.href);
 		w.dataLayer=w.dataLayer||[];
 		(function(){w.dataLayer.push(arguments);})('set',{'page_location':u.href});
@@ -191,10 +221,13 @@ class Tags {
 	/**
 	 * Is the tag loader held back until the visitor does something?
 	 *
+	 * Never on WooCommerce's order-received page: a buyer who closes it at once would take the
+	 * purchase with them.
+	 *
 	 * @return bool
 	 */
 	protected function defer_enabled(): bool {
-		return (bool) Config::get( 'google.defer_until_interaction' );
+		return (bool) Config::get( 'google.defer_until_interaction' ) && ! self::is_order_page( 'order-received' );
 	}
 
 	/**

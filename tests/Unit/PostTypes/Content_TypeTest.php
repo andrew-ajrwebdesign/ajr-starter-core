@@ -43,7 +43,7 @@ class Content_TypeTest extends TestCase {
 	public function test_a_changed_slug_flags_a_flush(): void {
 		WP_Mock::userFunction( 'update_option' )
 			->once()
-			->with( self::FLAG, 1, false );
+			->with( self::FLAG, 1, true );
 
 		( new Content_Type() )->flag_flush(
 			[ 'cpt.slug' => 'case-study' ],
@@ -59,7 +59,7 @@ class Content_TypeTest extends TestCase {
 	public function test_enabling_the_post_type_flags_a_flush(): void {
 		WP_Mock::userFunction( 'update_option' )
 			->once()
-			->with( self::FLAG, 1, false );
+			->with( self::FLAG, 1, true );
 
 		( new Content_Type() )->flag_flush(
 			[ 'cpt.enabled' => false ],
@@ -123,7 +123,7 @@ class Content_TypeTest extends TestCase {
 	 * The first save is an add, compared against the declared defaults.
 	 */
 	public function test_a_first_save_that_switches_it_on_flags_a_flush(): void {
-		WP_Mock::userFunction( 'update_option' )->once()->with( self::FLAG, 1, false );
+		WP_Mock::userFunction( 'update_option' )->once()->with( self::FLAG, 1, true );
 
 		( new Content_Type() )->flag_first_save( 'any', [ 'cpt.enabled' => true ] );
 

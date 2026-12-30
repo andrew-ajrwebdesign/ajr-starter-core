@@ -40,3 +40,18 @@ if ( ! class_exists( 'WP_Post' ) ) {
 		}
 	}
 }
+
+if ( ! class_exists( 'WP_Comment_Query' ) ) {
+	/**
+	 * Minimal WP_Comment_Query stand-in: only the property the code under test reads.
+	 */
+	class WP_Comment_Query {
+
+		/**
+		 * Query vars.
+		 *
+		 * @var array<string,mixed>
+		 */
+		public $query_vars = [];
+	}
+}

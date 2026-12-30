@@ -65,4 +65,37 @@ class CommentsTest extends TestCase {
 
 		$this->assertConditionsMet();
 	}
+
+	/**
+	 * Queries and what they get: the untouched null, or nothing.
+	 *
+	 * @return array<string,array{0:array<string,mixed>,1:array|int|null}>
+	 */
+	public function queries(): array {
+		return [
+			'a block asking for comments'  => [ [ 'type' => '' ], [] ],
+			'a count'                      => [ [ 'type' => 'comment', 'count' => true ], 0 ],
+			'comments on a post'           => [ [ 'post_id' => 1 ], [] ],
+			'another plugin\'s records'    => [ [ 'type' => 'order_note' ], null ],
+			'records on a private type'    => [ [ 'post_id' => 2, 'type' => '' ], null ],
+		];
+	}
+
+	/**
+	 * Visitor comments disappear; records other plugins keep as comments do not.
+	 *
+	 * @dataProvider queries
+	 *
+	 * @param array<string,mixed> $vars     Query vars.
+	 * @param array|int|null      $expected Result.
+	 */
+	public function test_only_visitor_comments_are_hidden( array $vars, $expected ): void {
+		WP_Mock::userFunction( 'get_post_type' )->andReturnUsing( static fn( int $id ) => 1 === $id ? 'post' : 'shop_order' );
+		WP_Mock::userFunction( 'is_post_type_viewable' )->andReturnUsing( static fn( string $type ) => 'post' === $type );
+
+		$query             = new \WP_Comment_Query();
+		$query->query_vars = $vars;
+
+		$this->assertSame( $expected, ( new Comments() )->no_public_comments( null, $query ) );
+	}
 }

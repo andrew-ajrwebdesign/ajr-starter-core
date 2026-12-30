@@ -234,7 +234,7 @@ class Config {
 				'type'    => 'textarea',
 				'default' => '',
 				'rows'    => 12,
-				'help'    => 'One rule per line, old address first: <code>/old-page  /new-page</code>. Add <code>302</code> at the end for a temporary move; the default is a permanent 301. Lines starting with # are ignored. Anything that cannot be read is listed below the box rather than silently dropped.',
+				'help'    => 'One rule per line, old address first: <code>/old-page  /new-page</code>. Add <code>302</code> at the end for a temporary move; the default is a permanent 301. Lines starting with # are ignored. Anything that cannot be read is listed below the box rather than silently dropped. Past about 1,000 rules, use the web server’s own redirects instead.',
 			],
 
 			/*

@@ -66,6 +66,7 @@ class Comments {
 
 		// Feeds and REST: the two routes that keep answering after the UI is gone.
 		add_action( 'template_redirect', [ $this, 'close_comment_feeds' ], 5 );
+		add_action( 'template_redirect', [ $this, 'hide_comment_lists' ], 5 );
 		add_filter( 'feed_links_show_comments_feed', '__return_false' );
 		add_filter( 'rest_endpoints', [ $this, 'remove_rest_endpoints' ] );
 
@@ -124,6 +125,41 @@ class Comments {
 	 */
 	public function remove_dashboard_widget(): void {
 		remove_meta_box( 'dashboard_recent_comments', 'dashboard', 'normal' );
+	}
+
+	/**
+	 * Empty the comment lists a page prints for itself.
+	 *
+	 * The Comments and Latest Comments blocks and the Recent Comments widget ask the database
+	 * directly and never pass through `comments_array`. Added here, on template_redirect, so
+	 * it only ever touches front-end pages.
+	 */
+	public function hide_comment_lists(): void {
+		add_filter( 'comments_pre_query', [ $this, 'no_public_comments' ], 20, 2 );
+	}
+
+	/**
+	 * Answer a query for visitor comments with nothing.
+	 *
+	 * Other plugins keep their own records as comments (WooCommerce order notes, for one), so
+	 * other comment types, and comments on content that has no public page, are left alone.
+	 *
+	 * @param array|int|null    $data  Result so far; null lets the query run.
+	 * @param \WP_Comment_Query $query The query.
+	 * @return array|int|null
+	 */
+	public function no_public_comments( $data, $query ) {
+		$public = [ '', 'all', 'comment', 'review', 'pings', 'pingback', 'trackback' ];
+		if ( array_diff( (array) ( $query->query_vars['type'] ?? '' ), $public ) ) {
+			return $data;
+		}
+
+		$post_id = (int) ( $query->query_vars['post_id'] ?? 0 );
+		if ( $post_id && ! is_post_type_viewable( (string) get_post_type( $post_id ) ) ) {
+			return $data;
+		}
+
+		return empty( $query->query_vars['count'] ) ? [] : 0;
 	}
 
 	/**
