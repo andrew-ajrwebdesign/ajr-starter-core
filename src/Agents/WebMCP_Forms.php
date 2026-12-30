@@ -334,10 +334,10 @@ class WebMCP_Forms {
 	 * @return string|null
 	 */
 	public static function form_reference( string $form ): ?string {
-		if ( preg_match( '/^ajr:([a-z0-9][a-z0-9-]{0,63})$/i', $form, $m ) ) {
+		if ( preg_match( '/^ajr:([a-z0-9][a-z0-9-]{0,63})$/iD', $form, $m ) ) {
 			return 'ajr:' . strtolower( $m[1] );
 		}
-		if ( preg_match( '/^gf:(\d+)$/i', $form, $m ) ) {
+		if ( preg_match( '/^gf:(\d+)$/iD', $form, $m ) ) {
 			return 'gf:' . (int) $m[1];
 		}
 		return null;

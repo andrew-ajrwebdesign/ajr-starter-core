@@ -65,6 +65,8 @@ class Comments {
 		add_action( 'wp_dashboard_setup', [ $this, 'remove_dashboard_widget' ] );
 
 		// Feeds and REST: the two routes that keep answering after the UI is gone.
+		add_action( 'template_redirect', [ $this, 'close_comment_feeds' ], 5 );
+		add_action( 'template_redirect', [ $this, 'hide_comment_lists' ], 5 );
 		add_filter( 'feed_links_show_comments_feed', '__return_false' );
 		add_filter( 'rest_endpoints', [ $this, 'remove_rest_endpoints' ] );
 
@@ -102,7 +104,7 @@ class Comments {
 		global $pagenow;
 
 		if ( in_array( $pagenow, [ 'edit-comments.php', 'options-discussion.php' ], true ) ) {
-			wp_safe_redirect( admin_url() );
+			wp_safe_redirect( admin_url(), 302, 'AJR Starter Core (comments off)' );
 			exit;
 		}
 	}
@@ -126,12 +128,76 @@ class Comments {
 	}
 
 	/**
-	 * Unregister the REST comment routes.
+	 * Empty the comment lists a page prints for itself.
+	 *
+	 * The Comments and Latest Comments blocks and the Recent Comments widget ask the database
+	 * directly and never pass through `comments_array`. Added here, on template_redirect, so
+	 * it only ever touches front-end pages.
+	 */
+	public function hide_comment_lists(): void {
+		add_filter( 'comments_pre_query', [ $this, 'no_public_comments' ], 20, 2 );
+	}
+
+	/**
+	 * Answer a query for visitor comments with nothing.
+	 *
+	 * Other plugins keep their own records as comments (WooCommerce order notes, for one), so
+	 * other comment types, and comments on content that has no public page, are left alone.
+	 *
+	 * @param array|int|null    $data  Result so far; null lets the query run.
+	 * @param \WP_Comment_Query $query The query.
+	 * @return array|int|null
+	 */
+	public function no_public_comments( $data, $query ) {
+		$public = [ 'all', 'comment', 'comments', 'review', 'pings', 'pingback', 'trackback' ];
+		$asked  = array_filter( array_merge( (array) ( $query->query_vars['type'] ?? [] ), (array) ( $query->query_vars['type__in'] ?? [] ) ) );
+		if ( $asked && ! array_intersect( $asked, $public ) ) {
+			return $data;
+		}
+
+		$post_id = (int) ( $query->query_vars['post_id'] ?? 0 );
+		if ( $post_id && ! is_post_type_viewable( (string) get_post_type( $post_id ) ) ) {
+			return $data;
+		}
+
+		return empty( $query->query_vars['count'] ) ? [] : 0;
+	}
+
+	/**
+	 * Answer every comment feed with a 404.
+	 *
+	 * Removing the feed's link from <head> does not close the feed: /comments/feed/ and each
+	 * post's own /feed/ read the comments straight from the database, so until 1.0.0 old
+	 * comments stayed public there after the setting said they were off. The site's main post
+	 * feed is not a comment feed and is untouched.
+	 */
+	public function close_comment_feeds(): void {
+		if ( ! is_comment_feed() ) {
+			return;
+		}
+
+		wp_die(
+			esc_html__( 'Comments are switched off on this site.', 'ajr-starter-core' ),
+			'',
+			[ 'response' => 404 ]
+		);
+	}
+
+	/**
+	 * Unregister the REST comment routes for everyone who cannot edit posts.
+	 *
+	 * ⛔ Not for editors. The block editor stores its Notes (WordPress 6.9+) as comments and
+	 * reads them through /wp/v2/comments, so removing the route for everybody broke Notes on
+	 * every site with this setting on. WordPress's own permission checks still apply.
 	 *
 	 * @param array<string,mixed> $endpoints Registered REST endpoints.
 	 * @return array<string,mixed>
 	 */
 	public function remove_rest_endpoints( array $endpoints ): array {
+		if ( current_user_can( 'edit_posts' ) ) {
+			return $endpoints;
+		}
+
 		foreach ( array_keys( $endpoints ) as $route ) {
 			if ( str_starts_with( (string) $route, '/wp/v2/comments' ) ) {
 				unset( $endpoints[ $route ] );

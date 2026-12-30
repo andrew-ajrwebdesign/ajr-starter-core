@@ -1,0 +1,258 @@
+{
+	"result": "pass",
+	"date": "2026-12-30T16:07:42.225Z",
+	"commit": "303e52dbf99f0453115efb9d99c545d2db44e372",
+	"tree": "84e5d487e0448e92be6ed30a6a26c5b6b5c73d1001741253b44f689d3b656b04",
+	"plugin": "ajr-starter-core",
+	"tool": {
+		"commit": "fad8a865898a0d8058e818ae265cd20cd3fff984",
+		"dirty": false
+	},
+	"fixture": "starter-core-audit-fixture",
+	"flows": {
+		"file": "tests/security-audit/walk.json",
+		"blob": "612652090b7611e87e52b372a128ea54ca3028d0"
+	},
+	"steps": [
+		{
+			"name": "checks: vendor/bin/phpcs",
+			"result": "pass",
+			"seconds": 1,
+			"summary": "Time: 1.11 secs; Memory: 20MB"
+		},
+		{
+			"name": "checks: vendor/bin/phpunit",
+			"result": "pass",
+			"seconds": 0,
+			"summary": "OK (65 tests, 116 assertions)"
+		},
+		{
+			"name": "checks: node bin/check-hardcoded.mjs",
+			"result": "pass",
+			"seconds": 0,
+			"summary": " which means every one of them has an admin field."
+		},
+		{
+			"name": "lint",
+			"result": "pass",
+			"seconds": 7,
+			"summary": "php-lint: using the project's phpcs.xml. A project config can run the target's PHP (phpstan bootstrapFiles/includes, phpcs custom sniffs); for code you did not write, run with --untrusted."
+		},
+		{
+			"name": "static",
+			"result": "advisory",
+			"seconds": 0,
+			"summary": "\u001b[2m0 high\u001b[0m · \u001b[2m0 medium\u001b[0m · 0 low (0 findings over 13 files)"
+		},
+		{
+			"name": "doors",
+			"result": "pass",
+			"seconds": 130,
+			"summary": "doors: every door held. 2008 requests as 7 actors; no state change, no private text, no server error. Walled reads: 16 tried, 0 leaked. Batch refusals: 255 tried, 0 broke. Own-post writes tried: 0, 0 field(s) skipped."
+		},
+		{
+			"name": "hammer",
+			"result": "pass",
+			"seconds": 25,
+			"summary": "hammer: held. No server error, no PHP log line from the plugin, nothing reflected, nothing that grows with the requests."
+		},
+		{
+			"name": "walk",
+			"result": "pass",
+			"seconds": 65,
+			"summary": "walk: exit 0 (every cell walked, no finding)"
+		},
+		{
+			"name": "companions",
+			"result": "pass",
+			"seconds": 68,
+			"summary": "companions: held beside 8 plugin(s), alone and all at once (383 requests as a visitor and as an administrator)."
+		},
+		{
+			"name": "speed",
+			"result": "pass",
+			"seconds": 13,
+			"summary": "speed: inside the budget on every address."
+		},
+		{
+			"name": "boot: PHP 8.1 WordPress 6.7.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.1 / WP 6.7.0"
+		},
+		{
+			"name": "boot: PHP 8.2 WordPress 6.7.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.2 / WP 6.7.0"
+		},
+		{
+			"name": "boot: PHP 8.3 WordPress 6.7.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.3 / WP 6.7.0"
+		},
+		{
+			"name": "boot: PHP 8.4 WordPress 6.7.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.4 / WP 6.7.0"
+		},
+		{
+			"name": "boot: PHP 8.5 WordPress 6.7.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.5 / WP 6.7.0"
+		},
+		{
+			"name": "boot: PHP 8.1 WordPress 6.8.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.1 / WP 6.8.0"
+		},
+		{
+			"name": "boot: PHP 8.2 WordPress 6.8.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.2 / WP 6.8.0"
+		},
+		{
+			"name": "boot: PHP 8.3 WordPress 6.8.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.3 / WP 6.8.0"
+		},
+		{
+			"name": "boot: PHP 8.4 WordPress 6.8.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.4 / WP 6.8.0"
+		},
+		{
+			"name": "boot: PHP 8.5 WordPress 6.8.0",
+			"result": "pass",
+			"seconds": 14,
+			"summary": " … booting PHP 8.5 / WP 6.8.0"
+		},
+		{
+			"name": "boot: PHP 8.1 WordPress 6.9.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.1 / WP 6.9.0"
+		},
+		{
+			"name": "boot: PHP 8.2 WordPress 6.9.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.2 / WP 6.9.0"
+		},
+		{
+			"name": "boot: PHP 8.3 WordPress 6.9.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.3 / WP 6.9.0"
+		},
+		{
+			"name": "boot: PHP 8.4 WordPress 6.9.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.4 / WP 6.9.0"
+		},
+		{
+			"name": "boot: PHP 8.5 WordPress 6.9.0",
+			"result": "pass",
+			"seconds": 13,
+			"summary": " … booting PHP 8.5 / WP 6.9.0"
+		},
+		{
+			"name": "boot: PHP 8.1 WordPress 7.0.0",
+			"result": "pass",
+			"seconds": 14,
+			"summary": " … booting PHP 8.1 / WP 7.0.0"
+		},
+		{
+			"name": "boot: PHP 8.2 WordPress 7.0.0",
+			"result": "pass",
+			"seconds": 14,
+			"summary": " … booting PHP 8.2 / WP 7.0.0"
+		},
+		{
+			"name": "boot: PHP 8.3 WordPress 7.0.0",
+			"result": "pass",
+			"seconds": 14,
+			"summary": " … booting PHP 8.3 / WP 7.0.0"
+		},
+		{
+			"name": "boot: PHP 8.4 WordPress 7.0.0",
+			"result": "pass",
+			"seconds": 14,
+			"summary": " … booting PHP 8.4 / WP 7.0.0"
+		},
+		{
+			"name": "boot: PHP 8.5 WordPress 7.0.0",
+			"result": "pass",
+			"seconds": 14,
+			"summary": " … booting PHP 8.5 / WP 7.0.0"
+		},
+		{
+			"name": "boot: PHP 8.1 WordPress 7.1.5",
+			"result": "pass",
+			"seconds": 14,
+			"summary": " … booting PHP 8.1 / WP 7.1.5"
+		},
+		{
+			"name": "boot: PHP 8.2 WordPress 7.1.5",
+			"result": "pass",
+			"seconds": 14,
+			"summary": " … booting PHP 8.2 / WP 7.1.5"
+		},
+		{
+			"name": "boot: PHP 8.3 WordPress 7.1.5",
+			"result": "pass",
+			"seconds": 14,
+			"summary": " … booting PHP 8.3 / WP 7.1.5"
+		},
+		{
+			"name": "boot: PHP 8.4 WordPress 7.1.5",
+			"result": "pass",
+			"seconds": 14,
+			"summary": " … booting PHP 8.4 / WP 7.1.5"
+		},
+		{
+			"name": "boot: PHP 8.5 WordPress 7.1.5",
+			"result": "pass",
+			"seconds": 14,
+			"summary": " … booting PHP 8.5 / WP 7.1.5"
+		},
+		{
+			"name": "boot: PHP 8.1 WordPress 7.2.0",
+			"result": "pass",
+			"seconds": 15,
+			"summary": " … booting PHP 8.1 / WP 7.2.0"
+		},
+		{
+			"name": "boot: PHP 8.2 WordPress 7.2.0",
+			"result": "pass",
+			"seconds": 15,
+			"summary": " … booting PHP 8.2 / WP 7.2.0"
+		},
+		{
+			"name": "boot: PHP 8.3 WordPress 7.2.0",
+			"result": "pass",
+			"seconds": 15,
+			"summary": " … booting PHP 8.3 / WP 7.2.0"
+		},
+		{
+			"name": "boot: PHP 8.4 WordPress 7.2.0",
+			"result": "pass",
+			"seconds": 15,
+			"summary": " … booting PHP 8.4 / WP 7.2.0"
+		},
+		{
+			"name": "boot: PHP 8.5 WordPress 7.2.0",
+			"result": "pass",
+			"seconds": 15,
+			"summary": " … booting PHP 8.5 / WP 7.2.0"
+		}
+	]
+}

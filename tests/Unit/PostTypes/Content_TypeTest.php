@@ -43,7 +43,7 @@ class Content_TypeTest extends TestCase {
 	public function test_a_changed_slug_flags_a_flush(): void {
 		WP_Mock::userFunction( 'update_option' )
 			->once()
-			->with( self::FLAG, 1, false );
+			->with( self::FLAG, 1, true );
 
 		( new Content_Type() )->flag_flush(
 			[ 'cpt.slug' => 'case-study' ],
@@ -59,7 +59,7 @@ class Content_TypeTest extends TestCase {
 	public function test_enabling_the_post_type_flags_a_flush(): void {
 		WP_Mock::userFunction( 'update_option' )
 			->once()
-			->with( self::FLAG, 1, false );
+			->with( self::FLAG, 1, true );
 
 		( new Content_Type() )->flag_flush(
 			[ 'cpt.enabled' => false ],
@@ -115,6 +115,29 @@ class Content_TypeTest extends TestCase {
 
 		( new Content_Type() )->flag_flush( 'not an array', [ 'cpt.slug' => 'project' ] );
 		( new Content_Type() )->flag_flush( [ 'cpt.slug' => 'project' ], null );
+
+		$this->assertConditionsMet();
+	}
+
+	/**
+	 * The first save is an add, compared against the declared defaults.
+	 */
+	public function test_a_first_save_that_switches_it_on_flags_a_flush(): void {
+		WP_Mock::userFunction( 'update_option' )->once()->with( self::FLAG, 1, true );
+
+		( new Content_Type() )->flag_first_save( 'any', [ 'cpt.enabled' => true ] );
+
+		$this->assertConditionsMet();
+	}
+
+	/**
+	 * A first save that leaves every rewrite setting at its default flushes nothing.
+	 */
+	public function test_a_first_save_of_the_defaults_does_not(): void {
+		WP_Mock::userFunction( 'update_option' )->never();
+
+		$defaults = array_map( static fn( $field ) => $field['default'] ?? '', \AJR\StarterCore\Core\Config::schema() );
+		( new Content_Type() )->flag_first_save( 'any', $defaults );
 
 		$this->assertConditionsMet();
 	}

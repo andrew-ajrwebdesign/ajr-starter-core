@@ -327,7 +327,7 @@ class Settings {
 									 * and never mentioned. A map with silent holes is worse
 									 * than no map, because it reads as complete.
 									 */
-									if ( 'redirects.map' === $key ) :
+									if ( 'redirects.map' === $key && class_exists( \AJR\StarterCore\Seo\Redirects::class ) ) :
 										$parsed = \AJR\StarterCore\Seo\Redirects::parse( (string) $value );
 										$count  = count( $parsed['rules'] );
 										/* translators: %d: number of redirect rules currently active. */
@@ -350,7 +350,7 @@ class Settings {
 
 									<?php
 									// Same contract as the redirect map: show what the parser ignored.
-									if ( 'agents.webmcp_forms' === $key ) :
+									if ( 'agents.webmcp_forms' === $key && class_exists( \AJR\StarterCore\Agents\WebMCP_Forms::class ) ) :
 										$webmcp = \AJR\StarterCore\Agents\WebMCP_Forms::parse( (string) $value );
 										$tools  = count( $webmcp['rules'] );
 										/* translators: %d: number of forms exposed to AI agents. */
@@ -403,10 +403,13 @@ class Settings {
 	 * its own nonce, and nesting a form inside options.php's form would break both.
 	 */
 	protected function render_agent_access(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		// The module can be deleted from a build; the settings screen must not go with it.
+		if ( ! class_exists( Agent_Access::class ) || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- picks one of two fixed messages; changes nothing.
+		$status   = isset( $_GET['ajr_access'] ) && is_string( $_GET['ajr_access'] ) ? sanitize_key( wp_unslash( $_GET['ajr_access'] ) ) : '';
 		$password = Agent_Access::consume_new_password();
 		$existing = Agent_Access::existing();
 		?>
@@ -417,18 +420,19 @@ class Settings {
 			<?php esc_html_e( 'Creates a WordPress application password so external tooling can read and write this site over the REST API. It is shown once and cannot be retrieved afterwards — if it is lost, revoke it and create another.', 'ajr-starter-core' ); ?>
 		</p>
 
+		<?php if ( 'error' === $status ) : ?>
+			<div class="notice notice-error inline"><p><?php esc_html_e( 'That did not work, and nothing was changed. Try again, or use Users → Profile → Application Passwords.', 'ajr-starter-core' ); ?></p></div>
+		<?php elseif ( 'revoked' === $status ) : ?>
+			<div class="notice notice-success inline"><p><?php esc_html_e( 'The application password was revoked.', 'ajr-starter-core' ); ?></p></div>
+		<?php endif; ?>
+
 		<?php if ( '' !== $password ) : ?>
 			<div class="notice notice-success">
 				<p><strong><?php esc_html_e( 'Copy this now. It will not be shown again.', 'ajr-starter-core' ); ?></strong></p>
 				<p><code style="font-size:15px;user-select:all"><?php echo esc_html( $password ); ?></code></p>
 			</div>
-		<?php endif; ?>
-
-		<?php if ( ! Agent_Access::available() ) : ?>
-			<div class="notice notice-warning inline" style="margin:8px 0;padding:8px 12px">
-				<p><?php esc_html_e( 'Application passwords are unavailable on this site. WordPress disables them without HTTPS — that is a correct refusal, not a fault to work around.', 'ajr-starter-core' ); ?></p>
-			</div>
-			<?php return; ?>
+		<?php elseif ( 'created' === $status ) : ?>
+			<div class="notice notice-warning inline"><p><?php esc_html_e( 'The new password can no longer be shown. If you did not copy it, revoke it below and create another.', 'ajr-starter-core' ); ?></p></div>
 		<?php endif; ?>
 
 		<?php if ( $existing ) : ?>
@@ -436,6 +440,7 @@ class Settings {
 				<thead>
 					<tr>
 						<th scope="col"><?php esc_html_e( 'Name', 'ajr-starter-core' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Created', 'ajr-starter-core' ); ?></th>
 						<th scope="col"><?php esc_html_e( 'Last used', 'ajr-starter-core' ); ?></th>
 						<th scope="col"></th>
 					</tr>
@@ -444,6 +449,7 @@ class Settings {
 				<?php foreach ( $existing as $item ) : ?>
 					<tr>
 						<td><?php echo esc_html( (string) ( $item['name'] ?? '' ) ); ?></td>
+						<td><?php echo esc_html( ! empty( $item['created'] ) ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $item['created'] ) : '' ); ?></td>
 						<td>
 							<?php
 							echo esc_html(
@@ -453,27 +459,25 @@ class Settings {
 							);
 							?>
 						</td>
-						<?php
-						$revoke_url = wp_nonce_url(
-							add_query_arg(
-								[
-									'action' => 'ajr_agent_access_revoke',
-									'uuid'   => (string) ( $item['uuid'] ?? '' ),
-								],
-								admin_url( 'admin-post.php' )
-							),
-							Agent_Access::NONCE_REVOKE
-						);
-						?>
 						<td style="text-align:right">
-							<a class="button button-link-delete" href="<?php echo esc_url( $revoke_url ); ?>">
-								<?php esc_html_e( 'Revoke', 'ajr-starter-core' ); ?>
-							</a>
+							<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+								<input type="hidden" name="action" value="ajr_agent_access_revoke" />
+								<input type="hidden" name="uuid" value="<?php echo esc_attr( (string) ( $item['uuid'] ?? '' ) ); ?>" />
+								<?php wp_nonce_field( Agent_Access::NONCE_REVOKE, '_wpnonce', true, true ); ?>
+								<button type="submit" class="button button-link-delete"><?php esc_html_e( 'Revoke', 'ajr-starter-core' ); ?></button>
+							</form>
 						</td>
 					</tr>
 				<?php endforeach; ?>
 				</tbody>
 			</table>
+		<?php endif; ?>
+
+		<?php if ( ! Agent_Access::available() ) : ?>
+			<div class="notice notice-warning inline" style="margin:8px 0;padding:8px 12px">
+				<p><?php esc_html_e( 'New application passwords cannot be created here. WordPress needs HTTPS for them, or a security setting has switched them off for your account.', 'ajr-starter-core' ); ?></p>
+			</div>
+			<?php return; ?>
 		<?php endif; ?>
 
 		<?php

@@ -80,13 +80,13 @@ class Agent_Access {
 	}
 
 	/**
-	 * Is the feature usable on this install?
+	 * Can the current user create an application password on this install?
 	 *
 	 * @return bool
 	 */
 	public static function available(): bool {
 		return class_exists( \WP_Application_Passwords::class )
-			&& wp_is_application_passwords_available();
+			&& wp_is_application_passwords_available_for_user( get_current_user_id() );
 	}
 
 	/**
@@ -95,7 +95,9 @@ class Agent_Access {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function existing(): array {
-		if ( ! self::available() ) {
+		// Not available(): a password made earlier works again as soon as the policy or HTTPS is
+		// back, so it must still be listed, and revocable, while creating is refused.
+		if ( ! class_exists( \WP_Application_Passwords::class ) ) {
 			return [];
 		}
 
@@ -168,13 +170,20 @@ class Agent_Access {
 
 		check_admin_referer( self::NONCE_REVOKE );
 
-		$uuid = isset( $_GET['uuid'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['uuid'] ) ) : '';
-
-		if ( '' !== $uuid && self::available() ) {
-			\WP_Application_Passwords::delete_application_password( get_current_user_id(), $uuid );
+		// POST only, for the reason handle_create() gives: a link that changes something can be replayed.
+		if ( 'POST' !== strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) ) {
+			wp_die( esc_html__( 'Revoking a credential requires a form submission.', 'ajr-starter-core' ), 405 );
 		}
 
-		$this->redirect_with( 'revoked' );
+		$uuid = isset( $_POST['uuid'] ) && is_string( $_POST['uuid'] ) ? sanitize_text_field( wp_unslash( $_POST['uuid'] ) ) : '';
+
+		if ( '' === $uuid || ! class_exists( \WP_Application_Passwords::class ) ) {
+			$this->redirect_with( 'error' );
+		}
+
+		$revoked = \WP_Application_Passwords::delete_application_password( get_current_user_id(), $uuid );
+
+		$this->redirect_with( true === $revoked ? 'revoked' : 'error' );
 	}
 
 	/**
@@ -213,7 +222,9 @@ class Agent_Access {
 					'ajr_access' => $status,
 				],
 				admin_url( 'options-general.php' )
-			)
+			),
+			302,
+			'AJR Starter Core (tooling access)'
 		);
 		exit;
 	}

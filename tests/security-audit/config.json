@@ -1,0 +1,19 @@
+{
+	"plugin": "ajr-starter-core",
+	"main": "ajr-starter-core/ajr-starter-core.php",
+	"src": "src",
+	"shipped": ["ajr-starter-core.php", "src", "README.md", "LICENSE"],
+	"checks": [
+		["vendor/bin/phpcs"],
+		["vendor/bin/phpunit"],
+		["node", "bin/check-hardcoded.mjs"]
+	],
+	"flows": "tests/security-audit/walk.json",
+	"urls": ["/", "/hello-world/", "/sample-page/", "/projects/", "/projects/one/", "/?s=test"],
+	"companions": ["woocommerce", "elementor", "polylang", "contact-form-7", "fluentform", "autodescription", "seo-by-rank-math", "wordpress-seo"],
+	"boot": {
+		"php": ["8.1", "8.2", "8.3", "8.4", "8.5"],
+		"wp": ["6.7.0", "6.8.0", "6.9.0", "7.0.0", "7.1.5", "7.2.0"]
+	},
+	"maxAgeDays": 45
+}
